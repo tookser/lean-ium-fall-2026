@@ -265,7 +265,16 @@ section hw
     | mk: Form → Form → Form
     | ofNat: Var → Form
 
-  def test_var: (v: Var) → Bool :=
+  /- Define a boolean evaluation of a formula -/
+  def eval (v : Var → Bool) (φ : Form) : Bool :=
+    match φ with
+    | Form.false => false
+    | Form.true => true
+    | Form.mk a b => (eval v a).not || (eval v b)
+    | Form.ofNat i => v i
+
+
+  def test_var: (v: Var) → Bool :=  -- для теста
     λ v => match v with
     | 0 => true
     | 1 => false
@@ -276,27 +285,69 @@ section hw
   #eval test_var 1
   #eval test_var 2
 
-  /- Define a boolean evaluation of a formula -/
-  def eval (v : Var → Bool) (φ : Form) : Bool :=
-    match φ with
-    | Form.false => false
-    | Form.true => true
-    | Form.mk a b => (¬ (eval v a)) ∧ (eval v b)
-    | Form.ofNat i => v i
-
   #eval eval test_var (Form.mk (Form.ofNat 1) (Form.ofNat 0))  -- true
   #eval eval test_var (Form.mk (Form.ofNat 2) (Form.ofNat 1))  -- false
 
 
   /- Define an interpretation of a formula as Prop -/
-  def interp (v : Var → Prop) (φ : Form) : Prop := sorry
+  def interp (v : Var → Prop) (φ : Form) : Prop :=
+    match φ with
+    | Form.false => False
+    | Form.true => True
+    | Form.mk a b => (interp v a) → (interp v b)
+    | Form.ofNat i => (v i)
+
+  def test_prop: (v: Var) → Prop :=  -- для теста
+      λ v => match (test_var v) with
+      | false => False
+      | true => True
+
+  #eval test_var 1
+  #eval test_var 2
+
+
+  -- #eval (interp test_prop (Form.mk (Form.ofNat 1) (Form.ofNat 0)))  -- true
+  -- #eval (interp test_prop (Form.mk (Form.ofNat 2) (Form.ofNat 1)))  -- false
+
+
+  theorem interp_eval (v : Var → Bool) (φ : Form) :
+    interp (fun j => v j = true) φ ↔ eval v φ = true := by induction φ with
+  | false => simp [interp, eval]
+  | true => simp [interp, eval]
+  | ofNat i => simp [interp, eval]
+  | mk a b ha hb =>   simp only [interp, eval]
+                      rw [ha, hb]
+                      cases h : eval v a <;> cases h2 : eval v b <;> simp
 
   /- If every interpretation of a formula is provable,
     than formula is tautological -/
   theorem correct (φ : Form) :
     (∀ (v : Var → Prop), interp v φ) →
     (∀ (v : Var → Bool), eval v φ = true) := by
-    sorry
+    intro f
+    intro f2
+    match φ with
+    | Form.false => apply False.elim (f (λ _ ↦ True))
+    | Form.true => rfl
+    | Form.ofNat i => exact f (λ j ↦ (f2 j = true))
+    | Form.mk fst snd =>
+        exact (interp_eval f2 (Form.mk fst snd)).mp
+          (f (fun j => f2 j = true))
+
+        -- change ((eval f2 fst).not || eval f2 snd) = true
+        -- cases h: eval f2 fst with
+        -- | false =>simp
+        -- | true => cases h2: eval f2 snd with
+        --           | false =>
+        --                     apply (interp_eval f2 φ).mp
+        --                     assume
+        --           | true => simp
+
+
+
+
+
+
 
   /- Prove the other direction in classical logic -/
   theorem complete
