@@ -343,7 +343,7 @@ section hw
         --                     assume
         --           | true => simp
 
-
+  #print axioms correct
 
 
 
@@ -356,5 +356,10 @@ section hw
     (h : ∀ p : Prop, p ↔ decide p = true) :
       (∀ (v : Var → Bool), eval v φ = true) →
       (∀ (v : Var → Prop), interp v φ) := by
-    sorry
+        intro st
+        intro vtp
+        have h_eval := (interp_eval (λ t => decide (vtp t)) φ).mpr (st (λ t => decide (vtp t)))
+        simp only [← h] at h_eval
+        assumption
+
 end hw
