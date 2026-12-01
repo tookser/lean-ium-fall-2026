@@ -28,15 +28,21 @@ inductive Eq' {α : Type} (a : α) : α → Prop where
 #check Eq'.casesOn
 #check Eq'.rec
 
+theorem Eq'.symm {α : Type} {a: α} : Eq' a a :=
+  Eq'.refl
+
 theorem Eq'.symm {α : Type} {a b : α} (h : Eq' a b) : Eq' b a :=
   Eq'.rec Eq'.refl h
 
 theorem Eq'.trans {α : Type} {a b c : α} (h₁ : Eq' a b) (h₂ : Eq' b c) : Eq' a c :=
-  sorry
+  Eq'.rec h₁ h₂
 
 theorem Eq'.congrArg {α β : Type} {a₁ a₂ : α}
-    (f : α → β) (h : Eq' a₁ a₂) : Eq' (f a₁) (f a₂) :=
-  sorry
+  (f : α → β) (h : Eq' a₁ a₂) : Eq' (f a₁) (f a₂) := by
+    cases h
+    exact Eq'.refl
+
+
 
 #print Eq
 #check rfl
