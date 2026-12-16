@@ -5,6 +5,8 @@ import Mathlib
 Mathlib: additive and multiplicative APIs. Morphisms.
 -/
 
+-- HW status: not done
+
 namespace Translation
 
 /- Hierarchy -/

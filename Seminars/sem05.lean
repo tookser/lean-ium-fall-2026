@@ -1,7 +1,10 @@
+
 /-!
 # Seminar 5
 Propositional equality
 -/
+
+-- HW status: DONE
 
 /- Mutual inductive types -/
 
@@ -232,15 +235,151 @@ end induction
 -/
 section hw
   -- Define sumTo n k := 1 + ... + n
-  def sumTo (n : Nat) : Nat := sorry
+  def sumTo (n : Nat) : Nat := match n with
+  | 0 => 0
+  | k + 1 => sumTo k + (k + 1)
+
+  #check sumTo 4
+  #eval sumTo 4
 
   theorem gauss :
       ∀ n : Nat, 2 * sumTo n = n * (n + 1) := by
-    sorry
+      intro n
+      induction n
+      case zero => rfl
+      case succ i ih =>
+      rw [sumTo]
+      rw [Nat.left_distrib]
+      rw [ih]
+
+      repeat' (first | rw [Nat.left_distrib] | rw [Nat.right_distrib])
+      simp only [Nat.mul_one, Nat.one_mul]
+      grind
+
+  theorem lemme: ∀ t : Nat, t >= 3 → 2*t+1 <= 2^t := by
+      intro t
+      intro uneq
+      induction t
+      case zero => simp only [Nat.pow_zero, Std.le_refl]
+      case succ i h => grind
+
+  theorem lemme2: ∀ t : Nat, t <= 2^t := by
+    intro t
+    induction t
+    case zero => grind
+    case succ => grind
+
+
+  theorem lemme3(k : Nat) :
+      ∃ M : Nat, ∀ n : Nat, M ≤ n → n * 2^k ≤ 2^n := by
+    induction k with
+    | zero =>
+        simp only [Nat.pow_zero, Nat.mul_one]
+        exists 1
+        intro n hn
+        exact lemme2 n
+
+    | succ kk ind =>
+        obtain ⟨M, hM⟩ := ind
+
+        exists M + 4
+        intro n hn
+
+        have hn2 : M ≤ n - 2 := by omega
+        have hle : n ≤ 2 * (n - 2) := by omega
+
+        calc
+          n * 2 ^ (kk + 1)
+              = n * (2 ^ kk * 2) := by grind
+          _ ≤ (2 * (n - 2)) * (2 ^ kk * 2) :=
+              Nat.mul_le_mul_right (2 ^ kk * 2) hle
+          _ = ((n - 2) * 2 ^ kk) * 4 := by grind
+          _ ≤ 2 ^ (n - 2) * 4 :=
+              Nat.mul_le_mul_right 4 (hM (n - 2) hn2)
+          _ = 2 ^ n := by
+              calc
+                2 ^ (n - 2) * 4
+                    = 2 ^ (n - 2) * 2 ^ 2 := by grind
+                _ = 2 ^ ((n - 2) + 2) := by grind
+                _ = 2 ^ n := by
+                    rw [show (n - 2) + 2 = n by omega]
+
 
   theorem exp_growth :
       ∀ k : Nat, ∃ N : Nat, ∀ n : Nat, N ≤ n → n^k ≤ 2^n := by
-    sorry
+      intro k
+
+      induction k using Nat.strongRecOn with
+      | ind t ih =>
+        match t with
+        | 0 =>
+        exists 1
+        intro nn
+        rw [Nat.pow_zero]
+        grind
+        | 1 =>
+         exists 1
+         intro nn
+         rw [Nat.pow_one]
+         intro _
+         apply lemme2 nn
+        | Nat.succ (Nat.succ i) =>
+          obtain ⟨N₁, hN₁⟩ := ih (Nat.succ i) (by omega)
+
+          obtain ⟨N₂, hN₂⟩ :=
+            lemme3 (2 * Nat.succ (Nat.succ i))
+
+          refine ⟨2 * max N₁ N₂ + 2, ?_⟩
+          intro n hn
+
+          let m := n / 2
+
+          have hm : max N₁ N₂ ≤ m := by
+            dsimp [m]
+            omega
+
+          have hm₁ : N₁ ≤ m :=
+            by grind
+
+          have hm₂ : N₂ ≤ m :=
+            by grind
+
+          have hn4 : n ≤ 4 * m := by
+            dsimp [m]
+            omega
+
+          have hfactor :
+              (4 * m) ^ Nat.succ (Nat.succ i) =
+                m ^ Nat.succ i *
+                  (m * 2 ^ (2 * Nat.succ (Nat.succ i))) := by
+            rw [Nat.mul_comm]
+            rw [Nat.mul_pow]
+            rw [Nat.pow_succ]
+            rw [show 4 = 2^2 by rfl]
+            rw [Nat.pow_mul]
+            rw [Nat.add_one]
+            rw [Nat.mul_assoc]
+
+
+
+          have hprod :
+              (4 * m) ^ Nat.succ (Nat.succ i) ≤ 2 ^ m * 2 ^ m := by
+            rw [hfactor]
+            exact Nat.mul_le_mul (hN₁ m hm₁) (hN₂ m hm₂)
+
+          calc
+            n ^ Nat.succ (Nat.succ i)
+                ≤ (4 * m) ^ Nat.succ (Nat.succ i) := by
+                  have fff: n ≤ 4*m  := by grind
+                  have n0: n > 0 := by grind
+                  apply Nat.pow_le_pow_left fff
+
+            _ ≤ 2 ^ m * 2 ^ m := hprod
+            _ = 2 ^ (m + m) := by rw [Nat.pow_add']
+            _ ≤ 2 ^ n := by
+                  dsimp [m]
+                  rw [propext (Nat.pow_le_pow_iff_right Nat.le.refl)]
+                  omega
 
   -- Might be useful:
   #check Nat.mul_mod_right
@@ -252,9 +391,100 @@ section hw
   theorem sqrtTwoStep :
       ∀ a b : Nat, a ^ 2 = 2 * b ^ 2 →
       ∃ c : Nat, a = 2 * c ∧ b ^ 2 = 2 * c ^ 2 := by
-    sorry
+    intro a b
+    if ha : a % 2 = 0 then
+      let t := a / 2
+      have eq: a= 2*t := by
+        omega
+      if hb : b % 2 = 0 then
+        let tt := b / 2
+        have eqb: b=2*tt := by omega
+        intro f
+
+        rw [eq, Nat.mul_pow, Nat.pow_two] at f
+        exists t
+        apply And.intro
+        · exact eq
+        · omega
+      else
+        intro main
+        let tt := b/2
+        have eqb : b=2*tt+1 := by omega
+        rw [eq] at main
+        rw [eqb] at main
+        rw [Nat.pow_two] at main
+        rw [Nat.pow_two] at main
+        rw [Nat.right_distrib] at main
+        rw [Nat.left_distrib] at main
+        rw [Nat.left_distrib] at main
+        rw [Nat.left_distrib] at main
+        rw [Nat.left_distrib] at main
+        rw [Nat.left_distrib] at main
+
+
+        let f: 2*t*(2*t) = 4*t*t := by grind
+        rw [f] at main
+        repeat rw [<- Nat.left_distrib 2] at main
+        repeat rw [Nat.one_mul] at main
+        repeat rw [<- Nat.mul_assoc] at main
+
+        repeat rw [Nat.mul_assoc] at main
+        rw [<- Nat.add_assoc] at main
+
+        repeat rw [<- Nat.left_distrib] at main
+        rw [Nat.left_distrib 2 _ 1] at main
+
+        rw [<- Nat.mul_assoc 2 2] at main
+        omega
+
+    else  -- odd
+      let t := a / 2
+      have eq: a=2*t + 1 := by
+        omega
+
+      rw [eq]
+      rw [Nat.pow_two]
+      rw [Nat.left_distrib]
+      rw [Nat.right_distrib]
+      rw [Nat.right_distrib]
+      rw [Nat.one_mul]
+      rw [Nat.one_mul]
+      rw [Nat.mul_one]
+      rw [<- Nat.add_assoc]
+      rw [Nat.mul_assoc]
+      rw [<- Nat.left_distrib 2 _ _]
+      rw [<- Nat.left_distrib 2 _ _]
+      intro ttt
+      omega
+
+
 
   theorem sqrtTwoIrrational: ∀ a b : Nat, 0 < b → a^2 ≠ 2 * b^2 := by
-    sorry
+    intro a b
+    intro t
+    intro utv
+    induction a using Nat.strongRecOn generalizing b with
+    | ind i ih =>
+      obtain ⟨c, hC⟩ := sqrtTwoStep i b utv -- hC : i = 2 * c
+
+      have eq2 : b^2 = 2 * c^2 := by
+        rw [hC.right] at utv
+        omega
+
+      have c0 : 0 < c := by
+        by_cases hc : c = 0
+        · rw [hc] at eq2
+          simp at eq2
+          omega
+        · omega
+
+      have bi : b < i := by
+        have f: b^2 > 0 := by grind
+        have ff: b^2 < i^2 := by grind
+        have fff: 2 ≠ 0 := by grind
+        apply (Nat.pow_lt_pow_iff_left fff).mp ff
+
+      exact ih b bi c c0 eq2
+
 
 end hw

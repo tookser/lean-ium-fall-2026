@@ -2,6 +2,7 @@
 # Seminar 1
 Terms, types, functions and definitions
 -/
+-- HW status: DONE
 
 /- Check types. -/
 

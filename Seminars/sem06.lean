@@ -4,6 +4,8 @@ import Lean
 Typeclasses
 -/
 
+-- HW status: NO HOMEWORK WAS PROVIDED
+
 /- Tactics for inductive types (debt from sem05) -/
 section induction
   theorem Nat.add_assoc' (a b c : Nat) : a + b + c = a + (b + c) := by

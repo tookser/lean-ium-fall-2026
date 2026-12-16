@@ -10,6 +10,7 @@ Mathlib: filters and limits
 Based on: https://github.com/vasnesterov/public-2026-fall/blob/main/Shad/Lectures/lecture_3_analysis.lean
 -/
 
+-- HW status: not done
 
 /- Real numbers -/
 

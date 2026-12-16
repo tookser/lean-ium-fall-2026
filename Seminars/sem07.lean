@@ -1,8 +1,9 @@
+import Init.Classical
 /-!
 # Seminar 7
 Axioms and computation. Quotients.
 -/
-
+-- HW status: partially DONE (except last 2 problems)
 
 /- Propositional extensionality -/
 
@@ -37,13 +38,18 @@ def g' (n : Nat) := n + 0
 #check (rfl : f = g')
 
 theorem f_eq_g_ext (n : Nat) : f n = g n := by
-  induction n <;> simp [f, g]
+  induction n
+  simp [f, g]
+  simp [f, g]
 
 #check funext
+#print axioms funext
+#print axioms Quot.sound
 
 theorem f_eq_g : f = g :=
   funext f_eq_g_ext
 
+#print axioms f_eq_g_ext
 #print axioms f_eq_g
 
 theorem f_eq_g' : f = g := by
@@ -51,6 +57,7 @@ theorem f_eq_g' : f = g := by
   apply f_eq_g_ext
 
 -- The type of all subsets of a type A
+
 def Set (α : Type) : Type := α → Prop
 def mem (a : α) (x : Set α) : Prop := x a
 infix:50 (priority := high) "∈" => mem
@@ -240,15 +247,31 @@ Additional axioms:
 -/
 
 section hw
-  noncomputable example {f : α → β} (hf : Function.Surjective f) :
+
+  noncomputable example   {f : α → β} (hf : Function.Surjective f):
       {g : β → α // Function.RightInverse g f} := by
-    sorry
+        constructor
+        · intro y
+          exact Classical.choose_spec (hf y)
 
   def choice_from_surjective_right_inverse {α : Type}
       (h : ∀ {α β : Type}  {f : α → β}, Function.Surjective f →
           {g : β → α // Function.RightInverse g f}) :
       Nonempty α → α := by
-    sorry
+        intro nonempty
+        have β := Unit
+        let sur: α→Unit := λ a ↦ ()
+        have sur_proof: Function.Surjective sur := by
+          unfold Function.Surjective
+          intro b
+          obtain ⟨ a ⟩ := nonempty
+          have ha: sur a = b := rfl
+          exact ⟨ a,  ha⟩ 
+        
+          
+        have hh := (h sur_proof).val
+        exact (hh ())
+        
 
   /--
   info: 'choice_from_surjective_right_inverse' does not depend on any axioms
@@ -260,43 +283,213 @@ section hw
   inductive step : List Bool → List Bool → Prop where
   | cancel (u v : List Bool) : step (u ++ false :: true :: v) (u ++ v)
 
-  def B : Type := Quot step
+  abbrev B : Type := Quot step
 
   -- Equivalence class of empty list is 1
   instance : OfNat B 1 where
     ofNat := Quot.mk step []
 
+
+    
   -- Lift list contactenation to B
   instance : Mul B where
-    mul := sorry
+    mul := Quot.lift
+      (λ l1 ↦ Quot.lift
+        (λ l2 ↦ Quot.mk step (l1 ++ l2))
+        (λ b1 b2 h ↦ by
+          cases h with
+          | cancel u v =>
+            apply Quot.sound
+            rw [← List.append_assoc, ← List.append_assoc]
+            exact step.cancel (l1 ++ u) v))
+      (λ a1 a2 h ↦ by
+        funext y
+        induction y using Quot.ind with
+        | mk l2 =>
+          cases h with
+          | cancel u v =>
+            apply Quot.sound
+            rw [List.append_assoc, List.append_assoc]
+            exact step.cancel u (v ++ l2))
 
   example (x y z : B) : x * y * z = x * (y * z) := by
-    sorry
+    induction x using Quot.ind with
+    | mk l1 =>
+      induction y using Quot.ind with
+      | mk l2 => 
+        induction z using Quot.ind with
+        | mk l3 => 
+          
+          exact congrArg (Quot.mk step) (List.append_assoc l1 l2 l3)
+          -- apply Quot.sound
+          
+          
+  
+          
 
   example (x : B) : x * 1 = x := by
-    sorry
+    induction x using Quot.ind with
+      | mk l1 =>
+        have t : ((1:B)= Quot.mk step []) := by rfl
+        rw [t]
+        apply congrArg (Quot.mk step)
+        exact List.append_nil l1
+        
+        
+        
 
   example (x : B) : 1 * x = x := by
-    sorry
+    induction x using Quot.ind with
+      | mk l1 =>
+        have t: ((1:B)= Quot.mk step []) := by rfl
+        rw [t]
+        apply congrArg (Quot.mk step)
+        exact List.nil_append l1
 
   def L : B := Quot.mk step [false]
   def R : B := Quot.mk step [true]
 
   example : L * R = 1 := by
-    sorry
+    have l: L = Quot.mk step [false] := by rfl
+    have r: R = Quot.mk step [true] := by rfl
+    have one: Quot.mk step [false, true] = (1:B) := by 
+      have tt := (step.cancel [] [])
+      rw [List.nil_append, List.nil_append] at tt
+      apply Quot.sound
+      assumption
+      
+    rw [l, r, <- one]
+    rfl
+    
+  -- def t_1_1 := {t : B // t = R*L}
+  
+    
+  def inv_func : List Bool → Nat × Nat
+    | [] => (0, 0)
+    | true :: xs =>
+        let (r, l) := inv_func xs
+        (r + 1, l)
+    | false :: xs =>
+        let (r, l) := inv_func xs
+        match r with
+        | 0     => (0, l + 1)
+        | r' + 1 => (r', l)
+        
+  -- штука которая верифицирует что инвариант сохраняется при применении step
+  theorem eval_step (h : step w1 w2) : inv_func w1 = inv_func w2 := by
+    cases h with
+    | cancel u v =>
+      induction u with
+      | nil =>
+        simp [inv_func]
+      | cons head tail ih =>
+        cases head with
+        | true =>
+          simp [inv_func]
+          constructor
+          · apply congrArg Prod.fst ih
+          · apply congrArg Prod.snd ih
+        | false =>
+          simp [inv_func]
+          rw [ih]
+              
+  def invB : B → Nat × Nat :=
+    Quot.lift inv_func (fun _ _ h => eval_step h)
+
 
   example : R * L ≠ 1 := by
-    sorry
+    have h1 : invB (R * L) = (1, 1) := rfl
+    have h2 : invB 1 = (0, 0) := rfl 
+    intro t
+    have h3 : invB (R*L) = invB 1 := congrArg invB t
+    rw [h1, h2] at h3
+    contradiction
 
+  -- как работает
+  #eval inv_func [true, true, true, false, false]  -- (3, 2)
+  #eval inv_func [false, true]  -- (0, 0)
+  
   instance : Pow B Nat where
     pow :=
       let rec pow' b
         | 0     => 1
         | n + 1 => (pow' b n) * b
       pow'
+  
+  def normalForm (p : Nat × Nat) : List Bool :=
+    List.replicate p.1 true ++ List.replicate p.2 false
+  
+  
+  
+-- любой список в B равен своей нормальной форме
+theorem to_normalForm (w : List Bool) :
+    Quot.mk step w = Quot.mk step (normalForm (inv_func w)) := by
+  -- функция добавления b:Bool в начало B
+  let push (b : Bool) : B → B := Quot.lift (fun l => Quot.mk step (b :: l))
+    (fun _ _ h => Quot.sound (by cases h with | cancel u v => simpa using step.cancel (b :: u) v))
+  induction w with
+  | nil => rfl
+  | cons head tail ih =>
+    change push head (Quot.mk step tail) = _
+    rw [ih]
+    cases head with
+    | true =>
+      simp only [push, inv_func, normalForm, List.replicate]
+      rfl
+    | false =>
+      simp only [push, inv_func]
+      generalize hn : (inv_func tail).1 = n
+      cases n with
+      | zero =>
+        simp [normalForm, List.replicate]
+        grind
+      | succ r =>
+        simp [normalForm] 
+        rw [hn]
+        generalize hn2 : (inv_func tail).2 = n2
+        rw [List.replicate_succ]
+        simp only [List.cons_append]
+        generalize hn3 : (List.replicate r true ++ List.replicate n2 false) = n3
+        apply Quot.sound
+        exact step.cancel [] n3        
+        
+        
+  theorem invB_injective {x y : B} (h : invB x = invB y) : x = y := by
+    -- 1. Раскрываем x и y до списков w₁ и w₂
+    rcases x with ⟨w₁⟩
+    rcases y with ⟨w₂⟩
+    simp [invB] at h
 
-  example (x : B) : ∃ m n : Nat, x = R ^ m * L ^ n := by
+    rw [to_normalForm w₁, to_normalForm w₂]
+    congr 1
+  
+    simp [normalForm]
+    rw [h]
+
+  @[simp] theorem mul_mk (l1 l2 : List Bool) : 
+  ((Quot.mk step l1 : B) * (Quot.mk step l2 : B)) = (Quot.mk step (l1 ++ l2)) := rfl
+  @[simp] theorem one_eq : (1 : B) = Quot.mk step [] := rfl
+  @[simp] theorem R_eq : R = Quot.mk step [true] := rfl
+  @[simp] theorem L_eq : L = Quot.mk step [false] := rfl
+  @[simp] theorem invB_mk (w : List Bool) : invB (Quot.mk step w) = inv_func w := rfl
+
+  @[simp] theorem invB_pow (m n : Nat) : invB (R ^ m * L ^ n) = (m, n) := by
+    have h1 : invB (R^m) = (m, 0) := by sorry
+    
+    have h2 : invB (L^n) = (0, n) := by sorry
+    
+    generalize hrr : R^m = rr at h1
+    generalize hll : L^n = ll at h2
     sorry
+    
+    
+  
+  example (x : B) : ∃ m n : Nat, x = R ^ m * L ^ n := by
+    rcases x with ⟨ w ⟩ 
+    simp only [R_eq, L_eq]
+    sorry
+    
+    
 
   example (m n m' n' : Nat) :
       R ^ m * L ^ n = R ^ m' * L ^ n' →

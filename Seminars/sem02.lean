@@ -3,6 +3,8 @@
 Propositions as types
 -/
 
+-- HW status: DONE
+
 /- Implicit arguments -/
 
 def id1 : (α : Type) → α → α := λ _ x ↦ x

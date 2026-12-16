@@ -10,6 +10,8 @@ import Mathlib.Tactic.Module
 Linear maps on generators and bases.
 -/
 
+-- HW status: not done
+
 namespace Seminar10
 
 /- Complex numbers -/

@@ -3,6 +3,8 @@
 Inductive types
 -/
 
+-- HW status: DONE
+
 /- Simple enumerations -/
 inductive Bool' : Type where
   | false : Bool'
