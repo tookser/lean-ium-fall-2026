@@ -1,3 +1,10 @@
+# ДЗ Ивана Белашкина и формализация 1 утверждения из списка
+
+ДЗ в папке Seminars, см. [Seminars/README.md](Seminars/README.md).
+Формализация в папке [Formalization/][Formalization/].
+
+---
+
 # Формальная верификация в математике
 
 Это репозиторий одноимённого [курса в НМУ](https://mccme.ru/ru/nmu/courses-of-nmu/osen-20262027/nmu_autumn2026_formal_verification/) осеннего семестра 2026-го года.
